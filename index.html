@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121215">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Coup Companion</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#121215;--panel:#1c1c21;--panel2:#25252c;--line:#33333c;--ink:#efeae0;--muted:#9a958b;--gold:#d4a843;--red:#d0464e;--green:#4caf6a;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+body{min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;font-size:18px}
+.brand{font-family:var(--serif);font-weight:700;letter-spacing:6px;color:var(--gold)}
+.muted{color:var(--muted)} .small{font-size:13px}
+.big{display:block;width:100%;min-height:54px;border-radius:14px;background:var(--panel2);font-weight:700;font-size:17px}
+.gold{background:var(--gold);color:#1d1606}
+.redb{background:var(--red);color:#fff}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:middle}
+.dot.off{background:var(--red)}
+
+/* landing */
+.land{max-width:380px;margin:0 auto;padding:12vh 20px 40px;display:grid;gap:12px}
+.land h1{font-size:54px;margin:0;text-align:center}
+.land .tag{text-align:center;margin:-6px 0 22px}
+.or{text-align:center;color:var(--muted);font-size:13px;margin:22px 0 4px;text-transform:uppercase;letter-spacing:1px}
+
+/* cards */
+.card{--c:#444;position:relative;border-radius:12px;background:linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 55%,#000));
+  border:1px solid rgba(255,255,255,.15);padding:10px;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:5/7;text-align:left;color:#fff}
+.card .cn{font-family:var(--serif);font-size:20px;font-weight:700}
+.card .ct{font-size:12px;opacity:.85;line-height:1.3}
+.card.dead{filter:grayscale(1) brightness(.5)}
+.card.dead::after{content:"LOST";position:absolute;inset:auto 0 42%;text-align:center;font-weight:800;letter-spacing:3px;color:#fff;font-size:14px}
+.ph .hand .card{aspect-ratio:6/5}
+.card.pick{outline:3px solid var(--gold);outline-offset:3px}
+.card.selectable{box-shadow:0 0 0 2px var(--gold)}
+.back{background:repeating-linear-gradient(45deg,#2b2b33 0 6px,#23232a 6px 12px);border:1px solid var(--line)}
+
+/* phone */
+.ph{max-width:480px;margin:0 auto;padding:10px 14px 30px}
+.phead{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 12px;font-size:14px}
+.phead .brand{font-size:18px;letter-spacing:4px}
+.hand{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px}
+.coinrow{display:flex;align-items:baseline;gap:8px;margin:14px 2px 4px}
+.coinrow b{font-family:var(--serif);font-size:40px;color:var(--gold);line-height:1}
+.status{margin:12px 0;padding:14px;border-radius:14px;background:var(--panel);font-size:16px;line-height:1.35}
+.status.you{background:#2e2714;border:1px solid var(--gold)}
+.prompt{display:grid;gap:8px;margin:12px 0}
+.prompt h4{margin:6px 2px 2px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.abtn{min-height:62px;border-radius:12px;background:var(--panel2);text-align:left;padding:8px 12px;display:flex;flex-direction:column;justify-content:center}
+.abtn b{font-size:16px} .abtn span{font-size:12px;color:var(--muted);margin-top:2px}
+.abtn.claim{border-left:4px solid var(--cc,var(--line))}
+.opp{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-top:1px solid var(--line);font-size:15px}
+.opp .r{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.pips{display:flex;gap:3px}.pip{width:12px;height:17px;border-radius:3px;background:#3a3a44}.pip.d{background:none;border:1px dashed #555}
+.logp{font-size:13px;color:var(--muted);line-height:1.5;padding-left:18px;margin:6px 0}
+details{margin-top:14px;background:var(--panel);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.ref{width:100%;border-collapse:collapse;font-size:13px}
+.ref td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
+.ref td:first-child{font-weight:700;white-space:nowrap}
+
+/* host */
+.host{display:grid;grid-template-columns:1fr 360px;min-height:100vh}
+.hmain{padding:24px 28px}
+.hbar{display:flex;align-items:center;gap:24px;font-size:16px;color:var(--muted)}
+.hbar .brand{font-size:30px;margin-right:auto}
+.hbar b{color:var(--ink);font-size:20px;letter-spacing:2px}
+.hstatus{margin:22px 0;padding:22px 26px;border-radius:18px;background:var(--panel);display:flex;align-items:center;gap:20px}
+.hstatus .t{font-family:var(--serif);font-size:30px;line-height:1.2;flex:1}
+.hstatus .w{font-size:15px;color:var(--muted);margin-top:6px;font-family:var(--sans)}
+.hstatus button{padding:12px 16px;border-radius:12px;background:var(--panel2);font-size:14px;white-space:nowrap}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.pp{background:var(--panel);border-radius:18px;padding:18px;border:2px solid transparent;transition:border-color .2s}
+.pp.turn{border-color:var(--gold)}
+.pp.out{opacity:.4}
+.pp .pn{font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.pp .tag{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.pp .coins{font-family:var(--serif);font-size:48px;color:var(--gold);margin:6px 0 10px;line-height:1}
+.pp .coins span{font-family:var(--sans);font-size:14px;color:var(--muted);margin-left:6px}
+.pp .slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pp .card{aspect-ratio:5/3.4}
+.hside{background:#17171b;border-left:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:12px;max-height:100vh;overflow:auto}
+.hside h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.hlog{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.45}
+.hlog li{padding:6px 0;border-top:1px solid var(--line)}
+.hlog li:first-child{color:var(--ink);font-weight:600}
+.hlog li:not(:first-child){color:var(--muted)}
+.lobby{max-width:900px;margin:0 auto;padding:6vh 28px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.lobby .code{font-family:var(--serif);font-size:84px;letter-spacing:12px;color:var(--gold);line-height:1;margin:6px 0 14px}
+.lobby img{background:#fff;padding:10px;border-radius:12px;width:220px;height:220px}
+.lp{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;border-top:1px solid var(--line);font-size:20px}
+.lp button{color:var(--muted);font-size:14px;padding:8px}
+.winner{font-family:var(--serif);font-size:44px;color:var(--gold)}
+@media (max-width:900px){.host{grid-template-columns:1fr}.hside{max-height:none;border-left:0}.lobby{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const PREFIX='coupjh-';
+const CARDS=['Duke','Assassin','Captain','Ambassador','Contessa'];
+const CH={
+  Duke:{c:'#7b3fa8',t:'Tax: take 3 coins. Blocks Foreign Aid.'},
+  Assassin:{c:'#4a4a52',t:'Pay 3 to assassinate.'},
+  Captain:{c:'#2b5ea8',t:'Steal 2 coins. Blocks stealing.'},
+  Ambassador:{c:'#3d8a4e',t:'Exchange with deck. Blocks stealing.'},
+  Contessa:{c:'#b8323a',t:'Blocks assassination.'}};
+const ACT={
+  income:{label:'Income',sub:'+1 coin'},
+  aid:{label:'Foreign Aid',sub:'+2 · Duke can block',blockers:['Duke']},
+  coup:{label:'Coup',sub:'Pay 7 · target loses a card',cost:7,target:true},
+  tax:{label:'Tax',sub:'Duke · +3 coins',claim:'Duke'},
+  assassinate:{label:'Assassinate',sub:'Assassin · pay 3',claim:'Assassin',cost:3,target:true,blockers:['Contessa']},
+  steal:{label:'Steal',sub:'Captain · take 2',claim:'Captain',target:true,blockers:['Captain','Ambassador']},
+  exchange:{label:'Exchange',sub:'Ambassador · swap cards',claim:'Ambassador'}};
+const REF=`<table class="ref">
+<tr><td>Income</td><td>+1 coin. Can't be blocked.</td></tr>
+<tr><td>Foreign Aid</td><td>+2 coins. Duke blocks.</td></tr>
+<tr><td>Coup</td><td>Pay 7, target loses a card. Mandatory at 10+ coins.</td></tr>
+<tr><td style="color:#b58ad6">Duke</td><td>Tax +3. Blocks Foreign Aid.</td></tr>
+<tr><td style="color:#aaa">Assassin</td><td>Pay 3, target loses a card. Contessa blocks.</td></tr>
+<tr><td style="color:#6f9be0">Captain</td><td>Steal 2. Captain/Ambassador block.</td></tr>
+<tr><td style="color:#6fc283">Ambassador</td><td>Draw 2, return 2.</td></tr>
+<tr><td style="color:#e07078">Contessa</td><td>Blocks assassination.</td></tr>
+<tr><td>Challenge</td><td>Anyone can challenge a claim. Bluffer loses a card; if the claim was true, the challenger loses a card and the claimer swaps the shown card.</td></tr></table>`;
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const cardHTML=(c,cls='',attr='')=>`<div class="card ${cls}" style="--c:${CH[c].c}" ${attr}><div class="cn">${c}</div><div class="ct">${CH[c].t}</div></div>`;
+const params=new URLSearchParams(location.search);
+
+/* =================== LANDING =================== */
+function landing(){
+  const jc=(params.get('join')||'').toUpperCase();
+  app.innerHTML=`<div class="land"><h1 class="brand">COUP</h1><p class="tag muted">Play without the cards</p>
+   ${jc?'':`<button class="big gold" id="hostB">Host on this screen</button><p class="small muted" style="text-align:center;margin:0">Open on a laptop or TV everyone can see.</p>
+   <div class="or">or join from your phone</div>`}
+   <input id="codeI" placeholder="Room code" maxlength="4" autocapitalize="characters" autocomplete="off" value="${esc(jc)}">
+   <input id="nameI" placeholder="Your name" maxlength="12" autocomplete="off" value="${esc(localStorage.getItem('coupName')||'')}">
+   <button class="big ${jc?'gold':''}" id="joinB">Join game</button></div>`;
+  if($('#hostB'))$('#hostB').onclick=hostStart;
+  $('#joinB').onclick=()=>{const code=$('#codeI').value.trim().toUpperCase(),name=$('#nameI').value.trim();
+    if(code.length!==4){$('#codeI').focus();return} if(!name){$('#nameI').focus();return}
+    localStorage.setItem('coupName',name);history.replaceState(null,'','?join='+code);joinGame(code,name)};
+  if(jc)$('#nameI').focus();
+}
+
+/* =================== HOST =================== */
+let peer,G;
+function hostStart(){
+  const code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
+  app.innerHTML=`<div class="land"><h1 class="brand">COUP</h1><p class="tag muted">Opening room…</p></div>`;
+  peer=new Peer(PREFIX+code);
+  peer.on('open',()=>{G={code,phase:'lobby',players:[],log:[],deck:[],waiting:[]};renderHost()});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();hostStart()}else if(!G){app.innerHTML=`<div class="land"><p>Couldn't open a room (${esc(e.type)}). Check your internet and reload.</p></div>`}});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('connection',conn=>{
+    conn.on('data',d=>{try{onMsg(conn,d)}catch(err){console.error(err)}});
+    conn.on('close',()=>{const p=G.players.find(p=>p.conn===conn);if(p){p.conn=null;renderHost()}});
+  });
+  window.onbeforeunload=()=>G&&G.phase!=='lobby'?'Game in progress':undefined;
+}
+const nm=i=>G.players[i].name;
+const alive=i=>G.players[i].cards.some(c=>!c.dead);
+const inf=i=>G.players[i].cards.filter(c=>!c.dead).length;
+const others=i=>G.players.map((_,j)=>j).filter(j=>j!==i&&alive(j));
+function log(s){G.log.push(s)}
+
+function onMsg(conn,d){
+  if(d.t==='hello'){
+    let p=G.players.find(p=>p.token===d.token);
+    if(!p&&G.phase!=='lobby')p=G.players.find(p=>!p.conn&&p.name.toLowerCase()===String(d.name).toLowerCase());
+    if(!p){
+      if(G.phase!=='lobby'){conn.send({t:'err',msg:'That game already started. Ask the host to start a new one.'});return}
+      if(G.players.length>=6){conn.send({t:'err',msg:'Room is full (6 players).'});return}
+      let name=String(d.name).slice(0,12)||'Player',n=2;
+      while(G.players.some(q=>q.name===name))name=String(d.name).slice(0,10)+' '+(n++);
+      p={token:d.token,name,coins:0,cards:[]};G.players.push(p);
+    }
+    p.token=d.token;p.conn=conn;broadcast();return;
+  }
+  const i=G.players.findIndex(p=>p.conn===conn);if(i<0)return;
+  if(d.t==='act')act(i,d.a,d.target);
+  else if(d.t==='resp')respond(i,d.kind,d.card);
+  else if(d.t==='lose')chooseLoss(i,d.k);
+  else if(d.t==='keep')keep(i,d.idx);
+}
+function broadcast(){
+  G.players.forEach((p,i)=>{if(p.conn&&p.conn.open){try{p.conn.send({t:'view',v:viewFor(i)})}catch(e){}}});
+  renderHost();
+}
+
+/* ---- rules engine ---- */
+function startGame(){
+  const n=G.players.length;if(n<2)return;
+  G.deck=shuffle(CARDS.flatMap(c=>[c,c,c]));
+  G.players.forEach(p=>{p.cards=[{c:G.deck.pop(),dead:false},{c:G.deck.pop(),dead:false}];p.coins=2});
+  G.turn=Math.random()*n|0;if(n===2)G.players[G.turn].coins=1;
+  G.log=[];G.pending=null;G.waiting=[];G.loss=null;G.ex=null;G.winner=null;
+  log(`New game. ${nm(G.turn)} goes first.`);G.phase='action';broadcast();
+}
+function pendText(viewer){
+  const P=G.pending;if(!P)return'';const who=P.actor===viewer?'You':nm(P.actor);
+  const tg=P.target==null?'':(P.target===viewer?'you':nm(P.target));
+  return {aid:`${who} take${P.actor===viewer?'':'s'} Foreign Aid (+2)`,tax:`${who} claim${P.actor===viewer?'':'s'} Duke → Tax (+3)`,
+    assassinate:`${who} claim${P.actor===viewer?'':'s'} Assassin → assassinate ${tg}`,steal:`${who} claim${P.actor===viewer?'':'s'} Captain → steal from ${tg}`,
+    exchange:`${who} claim${P.actor===viewer?'':'s'} Ambassador → exchange`,coup:`${who} coup${P.actor===viewer?'':'s'} ${tg}`,income:`${who} take${P.actor===viewer?'':'s'} Income`}[P.a];
+}
+function act(i,a,t){
+  const A=ACT[a],p=G.players[i];
+  if(!A||G.phase!=='action'||G.turn!==i)return;
+  if(p.coins>=10&&a!=='coup')return;
+  if(A.cost&&p.coins<A.cost)return;
+  if(A.target&&(t==null||t===i||!G.players[t]||!alive(t)))return;
+  p.coins-=A.cost||0;
+  G.pending={actor:i,a,target:A.target?t:null,challenged:false,blocker:null,blockCard:null};
+  if(a==='income'){p.coins+=1;log(`${nm(i)} takes Income (+1).`);return endTurn()}
+  if(a==='coup'){log(`${nm(i)} launches a Coup on ${nm(t)}.`);return lose(t,'was couped',endTurn)}
+  log(pendText(-1)+'.');
+  G.phase='respond';G.waiting=others(i);broadcast();
+}
+function canBlock(i,card){const P=G.pending,A=ACT[P.a];return !!A.blockers&&A.blockers.includes(card)&&(P.a==='aid'||i===P.target)}
+function respond(i,kind,card){
+  const P=G.pending;if(!P||!G.waiting.includes(i))return;const A=ACT[P.a];
+  if(G.phase==='respond'){
+    if(kind==='pass'){G.waiting=G.waiting.filter(j=>j!==i);return G.waiting.length?broadcast():resolve()}
+    if(kind==='challenge'&&A.claim&&!P.challenged){
+      P.challenged=true;G.waiting=[];
+      return challenge(i,P.actor,A.claim,()=>{
+        if(!alive(P.actor))return endTurn();
+        if(A.blockers&&P.target!=null&&alive(P.target)){G.phase='respond';G.waiting=[P.target];broadcast();return}
+        resolve();
+      },()=>{if(P.a==='assassinate')G.players[P.actor].coins+=3;log(`${ACT[P.a].label} fails.`);endTurn()});
+    }
+    if(kind==='block'&&canBlock(i,card)){
+      P.blocker=i;P.blockCard=card;G.phase='blockRespond';G.waiting=others(i);
+      log(`${nm(i)} blocks, claiming ${card}.`);return broadcast();
+    }
+  }else if(G.phase==='blockRespond'){
+    if(kind==='pass'){G.waiting=G.waiting.filter(j=>j!==i);if(G.waiting.length)return broadcast();log('Block stands.');return endTurn()}
+    if(kind==='challenge'){G.waiting=[];
+      return challenge(i,P.blocker,P.blockCard,()=>{log('Block stands.');endTurn()},()=>{log('Block fails.');resolve()})}
+  }
+}
+function challenge(ch,cl,card,onTruth,onLie){
+  log(`${nm(ch)} challenges ${nm(cl)}'s ${card}.`);
+  const p=G.players[cl],k=p.cards.findIndex(c=>!c.dead&&c.c===card);
+  if(k>=0){G.deck.push(card);shuffle(G.deck);p.cards[k]={c:G.deck.pop(),dead:false};
+    log(`${nm(cl)} reveals ${card} (shuffled back, new card drawn). Challenge fails.`);lose(ch,'lost the challenge',onTruth)}
+  else{log(`${nm(cl)} was bluffing!`);lose(cl,'was caught bluffing',onLie)}
+}
+function lose(i,reason,then){
+  if(!alive(i))return then();
+  if(inf(i)===1){kill(i,G.players[i].cards.findIndex(c=>!c.dead),reason);if(checkOver())return;return then()}
+  G.phase='lose';G.loss={i,reason,then};G.waiting=[i];broadcast();
+}
+function chooseLoss(i,k){
+  if(G.phase!=='lose'||G.loss.i!==i)return;const c=G.players[i].cards[k];if(!c||c.dead)return;
+  const {reason,then}=G.loss;G.loss=null;kill(i,k,reason);if(checkOver())return;then();
+}
+function kill(i,k,reason){
+  const p=G.players[i];p.cards[k].dead=true;
+  log(`${nm(i)} ${reason} and loses ${p.cards[k].c}.${alive(i)?'':` ${nm(i)} is out.`}`);
+  if(!alive(i))p.coins=0;
+}
+function checkOver(){
+  const al=G.players.map((_,j)=>j).filter(alive);
+  if(al.length===1){G.phase='over';G.winner=al[0];G.waiting=[];G.pending=null;log(`${nm(al[0])} wins!`);broadcast();return true}
+  return false;
+}
+function resolve(){
+  const P=G.pending,p=G.players[P.actor];G.waiting=[];
+  if(!alive(P.actor))return endTurn();
+  if(P.a==='aid'){p.coins+=2;log(`${nm(P.actor)} gets +2.`)}
+  if(P.a==='tax'){p.coins+=3;log(`${nm(P.actor)} gets +3.`)}
+  if(P.a==='steal'){const t=G.players[P.target],n=Math.min(2,t.coins);t.coins-=n;p.coins+=n;log(`${nm(P.actor)} steals ${n} from ${nm(P.target)}.`)}
+  if(P.a==='assassinate')return lose(P.target,'was assassinated',endTurn);
+  if(P.a==='exchange'){
+    const hand=p.cards.filter(c=>!c.dead).map(c=>c.c);
+    G.ex={options:[...hand,G.deck.pop(),G.deck.pop()],keep:hand.length};
+    G.phase='exchange';G.waiting=[P.actor];return broadcast();
+  }
+  endTurn();
+}
+function keep(i,idx){
+  if(G.phase!=='exchange'||G.pending.actor!==i||!Array.isArray(idx))return;
+  const s=[...new Set(idx)].filter(k=>k>=0&&k<G.ex.options.length);if(s.length!==G.ex.keep)return;
+  const kept=s.map(k=>G.ex.options[k]);
+  G.ex.options.forEach((c,k)=>{if(!s.includes(k))G.deck.push(c)});shuffle(G.deck);
+  let q=0;G.players[i].cards.forEach(c=>{if(!c.dead)c.c=kept[q++]});
+  log(`${nm(i)} exchanged cards.`);endTurn();
+}
+function endTurn(){
+  G.pending=null;G.waiting=[];G.ex=null;G.loss=null;
+  if(checkOver())return;
+  let t=G.turn;do{t=(t+1)%G.players.length}while(!alive(t));
+  G.turn=t;G.phase='action';broadcast();
+}
+function skipWaiting(){
+  if(G.phase==='respond'){G.waiting=[];log('Everyone else allows it.');resolve()}
+  else if(G.phase==='blockRespond'){G.waiting=[];log('Block stands.');endTurn()}
+}
+function statusText(viewer=-1){
+  const you=j=>j===viewer?'You':nm(j);
+  switch(G.phase){
+    case'lobby':return'Waiting for players';
+    case'action':return viewer===G.turn?'Your turn — pick an action':`${nm(G.turn)}'s turn`;
+    case'respond':return pendText(viewer)+(G.pending.challenged?' — challenge failed; may still be blocked':'');
+    case'blockRespond':return `${you(G.pending.blocker)} block${G.pending.blocker===viewer?'':'s'} ${G.pending.actor===viewer?'your':nm(G.pending.actor)+"'s"} ${ACT[G.pending.a].label} with ${G.pending.blockCard}`;
+    case'lose':return `${you(G.loss.i)} ${G.loss.reason} — choosing a card to lose`;
+    case'exchange':return `${you(G.pending.actor)} ${G.pending.actor===viewer?'are':'is'} choosing cards from the deck`;
+    case'over':return `${you(G.winner)} win${G.winner===viewer?'':'s'}!`;
+  }
+}
+function promptFor(i){
+  const P=G.pending,p=G.players[i];
+  if(G.phase==='action'&&G.turn===i)return{type:'action',coins:p.coins,mustCoup:p.coins>=10,targets:others(i).map(j=>({j,name:nm(j),coins:G.players[j].coins}))};
+  if((G.phase==='respond'||G.phase==='blockRespond')&&G.waiting.includes(i)){
+    if(G.phase==='respond'){const A=ACT[P.a];return{type:'respond',canChallenge:!!A.claim&&!P.challenged,claim:A.claim,blocks:(A.blockers||[]).filter(c=>canBlock(i,c))}}
+    return{type:'respond',canChallenge:true,claim:P.blockCard,blocks:[]};
+  }
+  if(G.phase==='lose'&&G.loss.i===i)return{type:'lose',reason:G.loss.reason};
+  if(G.phase==='exchange'&&P.actor===i)return{type:'exchange',options:G.ex.options,keep:G.ex.keep};
+  return null;
+}
+function viewFor(i){
+  return{me:i,room:G.code,phase:G.phase,turn:G.turn,winner:G.winner,
+    players:G.players.map((p,j)=>({name:p.name,coins:p.coins,alive:p.cards.filter(c=>!c.dead).length,lost:p.cards.filter(c=>c.dead).map(c=>c.c),online:!!p.conn})),
+    cards:G.players[i].cards,log:G.log.slice(-5),status:statusText(i),prompt:promptFor(i),
+    waitingOn:G.waiting.map(nm)};
+}
+function renderHost(){
+  if(G.phase==='lobby'){
+    const url=location.origin+location.pathname+'?join='+G.code;
+    app.innerHTML=`<div class="lobby"><div><div class="brand" style="font-size:34px">COUP</div>
+      <p class="muted" style="margin:30px 0 0">Room code</p><div class="code">${G.code}</div>
+      <img alt="QR code to join" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=${encodeURIComponent(url)}">
+      <p class="small muted">Scan, or open <b style="color:var(--ink)">${esc(location.host+location.pathname)}</b> and enter the code.</p></div>
+      <div><h3 class="muted small" style="text-transform:uppercase;letter-spacing:1px">Players (${G.players.length}/6)</h3>
+      ${G.players.map((p,i)=>`<div class="lp"><span><span class="dot ${p.conn?'':'off'}"></span>${esc(p.name)}</span><button data-kick="${i}">Remove</button></div>`).join('')||'<p class="muted">Waiting for phones to join…</p>'}
+      <button class="big gold" id="startB" style="margin-top:20px" ${G.players.length<2?'disabled':''}>Start game</button>
+      <p class="small muted">2–6 players. Don't refresh this screen during the game.</p></div></div>`;
+    $('#startB').onclick=startGame;
+    document.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{const p=G.players.splice(+b.dataset.kick,1)[0];if(p.conn)p.conn.send({t:'err',msg:'Removed by host.'});broadcast()});
+    return;
+  }
+  const waiting=(G.phase==='respond'||G.phase==='blockRespond')&&G.waiting.length;
+  app.innerHTML=`<div class="host"><div class="hmain">
+    <div class="hbar"><div class="brand">COUP</div><div>Room <b>${G.code}</b></div><div>Deck <b>${G.deck.length}</b></div></div>
+    <div class="hstatus"><div class="t">${G.phase==='over'?`<span class="winner">${esc(nm(G.winner))} wins</span>`:esc(statusText())}
+      ${G.waiting.length&&G.phase!=='action'?`<div class="w">Waiting on ${G.waiting.map(j=>esc(nm(j))).join(', ')}</div>`:''}</div>
+      ${waiting?`<button id="skipB">Skip — no one objects</button>`:''}
+      ${G.phase==='over'?`<button id="againB" class="gold">Play again</button><button id="lobbyB">Change players</button>`:''}</div>
+    <div class="pgrid">${G.players.map((p,i)=>`<div class="pp ${G.turn===i&&G.phase!=='over'?'turn':''} ${alive(i)?'':'out'}">
+      <div class="pn"><span><span class="dot ${p.conn?'':'off'}"></span>${esc(p.name)}</span>${G.turn===i&&G.phase!=='over'?'<span class="tag">Turn</span>':''}${G.winner===i?'<span class="tag">Winner</span>':''}</div>
+      <div class="coins">${p.coins}<span>coin${p.coins===1?'':'s'}</span></div>
+      <div class="slots">${p.cards.map(c=>c.dead?cardHTML(c.c,'dead'):`<div class="card back"></div>`).join('')}</div></div>`).join('')}</div>
+    </div><aside class="hside"><h3>Log</h3><ol class="hlog">${G.log.slice().reverse().slice(0,40).map(l=>`<li>${esc(l)}</li>`).join('')}</ol>
+    <h3 style="margin-top:10px">Reference</h3>${REF}</aside></div>`;
+  if($('#skipB'))$('#skipB').onclick=skipWaiting;
+  if($('#againB'))$('#againB').onclick=startGame;
+  if($('#lobbyB'))$('#lobbyB').onclick=()=>{G.phase='lobby';G.players=G.players.filter(p=>p.conn);broadcast()};
+}
+
+/* =================== PHONE =================== */
+let V=null,conn=null,ui={key:'',sel:null,pick:[]},retry=null,errMsg='';
+function joinGame(code,name){
+  let token=sessionStorage.getItem('coupToken');
+  if(!token){token=Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('coupToken',token)}
+  app.innerHTML=`<div class="land"><h1 class="brand">COUP</h1><p class="tag muted">Connecting to room ${esc(code)}…</p></div>`;
+  peer=new Peer();
+  const connect=()=>{
+    clearTimeout(retry);if(conn&&conn.open)return;
+    conn=peer.connect(PREFIX+code,{reliable:true});
+    conn.on('open',()=>{conn.send({t:'hello',token,name});renderPhone()});
+    conn.on('data',d=>{if(d.t==='view'){V=d.v;errMsg='';renderPhone()}else if(d.t==='err'){errMsg=d.msg;renderPhone()}});
+    conn.on('close',()=>{renderPhone();retry=setTimeout(connect,2000)});
+  };
+  peer.on('open',connect);
+  peer.on('error',e=>{if(e.type==='peer-unavailable'&&!V){app.innerHTML=`<div class="land"><h1 class="brand">COUP</h1><p class="tag">Room ${esc(code)} not found.</p><p class="small muted" style="text-align:center">Check the code on the host screen. Retrying…</p></div>`}
+    clearTimeout(retry);retry=setTimeout(connect,3000)});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!(conn&&conn.open)){if(peer.disconnected)try{peer.reconnect()}catch(e){};connect()}});
+}
+function send(m){if(conn&&conn.open)conn.send(m)}
+function renderPhone(){
+  if(errMsg&&!V){app.innerHTML=`<div class="land"><h1 class="brand">COUP</h1><p class="tag">${esc(errMsg)}</p></div>`;return}
+  if(!V)return;
+  const me=V.players[V.me],on=conn&&conn.open,P=V.prompt;
+  const key=JSON.stringify(P);if(key!==ui.key){ui={key,sel:null,pick:[]}}
+  let h=`<div class="ph"><div class="phead"><span class="brand">COUP</span><span><span class="dot ${on?'':'off'}"></span>${esc(me.name)} · ${esc(V.room)}</span></div>`;
+  if(errMsg)h+=`<div class="status">${esc(errMsg)}</div>`;
+  if(V.phase==='lobby'){
+    h+=`<div class="status you">You're in. Waiting for the host to start.</div>${V.players.map(p=>`<div class="opp"><span>${esc(p.name)}</span></div>`).join('')}</div>`;
+    app.innerHTML=h;return;
+  }
+  const losing=P&&P.type==='lose';
+  h+=`<div class="hand">${V.cards.map((c,k)=>cardHTML(c.c,c.dead?'dead':(losing?'selectable':''),losing&&!c.dead?`data-lose="${k}" role="button"`:'')).join('')}</div>
+    <div class="coinrow"><b>${me.coins}</b><span class="muted">coin${me.coins===1?'':'s'}</span></div>
+    <div class="status ${P?'you':''}">${esc(V.status)}${V.waitingOn.length&&!P&&V.phase!=='action'&&V.phase!=='over'?`<div class="small muted" style="margin-top:4px">Waiting on ${V.waitingOn.map(esc).join(', ')}</div>`:''}</div>`;
+  h+=`<div class="prompt">`;
+  if(P&&P.type==='action'){
+    if(ui.sel){
+      const A=ACT[ui.sel];
+      h+=`<h4>${A.label} — choose a target</h4>${P.targets.map(t=>`<button class="big" data-target="${t.j}">${esc(t.name)} <span class="muted small">· ${t.coins} coins</span></button>`).join('')}<button class="big" id="backB" style="background:none" >Cancel</button>`;
+    }else{
+      if(P.mustCoup)h+=`<h4>10+ coins: you must Coup</h4>`;
+      h+=`<div class="acts">${Object.entries(ACT).map(([a,A])=>{const dis=(P.mustCoup&&a!=='coup')||(A.cost&&P.coins<A.cost);
+        return `<button class="abtn ${A.claim?'claim':''}" style="${A.claim?`--cc:${CH[A.claim].c}`:''}" data-act="${a}" ${dis?'disabled':''}><b>${A.label}</b><span>${A.sub}</span></button>`}).join('')}</div>`;
+    }
+  }else if(P&&P.type==='respond'){
+    h+=`<button class="big" data-resp="pass">Allow</button>`;
+    if(P.canChallenge)h+=`<button class="big redb" data-resp="challenge">Challenge — I don't believe the ${esc(P.claim)}</button>`;
+    P.blocks.forEach(c=>h+=`<button class="big" style="background:${CH[c].c};color:#fff" data-block="${c}">Block — claim ${c}</button>`);
+  }else if(P&&P.type==='lose'){
+    h+=`<h4>Tap the card you'll give up</h4>`;
+  }else if(P&&P.type==='exchange'){
+    h+=`<h4>Keep ${P.keep} card${P.keep>1?'s':''}</h4><div class="hand">${P.options.map((c,k)=>cardHTML(c,ui.pick.includes(k)?'pick':'',`data-pick="${k}" role="button"`)).join('')}</div>
+      <button class="big gold" id="keepB" ${ui.pick.length===P.keep?'':'disabled'}>Keep selected</button>`;
+  }
+  h+=`</div>`;
+  h+=`<h4 class="muted small" style="text-transform:uppercase;letter-spacing:1px;margin:18px 2px 4px">Table</h4>`;
+  V.players.forEach((p,j)=>{if(j===V.me)return;
+    h+=`<div class="opp" style="${p.alive?'':'opacity:.4'}"><span>${V.turn===j&&V.phase!=='over'?'▸ ':''}${esc(p.name)}${p.lost.length?` <span class="small muted">(lost ${p.lost.join(', ')})</span>`:''}</span>
+    <span class="r">${p.coins}c <span class="pips">${'<i class="pip"></i>'.repeat(p.alive)}${'<i class="pip d"></i>'.repeat(p.lost.length)}</span></span></div>`});
+  h+=`<ol class="logp">${V.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ol>
+    <details><summary>Rules reference</summary>${REF}</details></div>`;
+  app.innerHTML=h;
+  app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act;if(ACT[a].target){ui.sel=a;renderPhone()}else send({t:'act',a})});
+  app.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>send({t:'act',a:ui.sel,target:+b.dataset.target}));
+  if($('#backB'))$('#backB').onclick=()=>{ui.sel=null;renderPhone()};
+  app.querySelectorAll('[data-resp]').forEach(b=>b.onclick=()=>send({t:'resp',kind:b.dataset.resp}));
+  app.querySelectorAll('[data-block]').forEach(b=>b.onclick=()=>send({t:'resp',kind:'block',card:b.dataset.block}));
+  app.querySelectorAll('[data-lose]').forEach(b=>b.onclick=()=>{if(confirm('Give up this card?'))send({t:'lose',k:+b.dataset.lose})});
+  app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const k=+b.dataset.pick;ui.pick=ui.pick.includes(k)?ui.pick.filter(x=>x!==k):[...ui.pick,k].slice(-P.keep);renderPhone()});
+  if($('#keepB'))$('#keepB').onclick=()=>send({t:'keep',idx:ui.pick});
+}
+
+landing();
+</script>
+</body>
+</html>
